@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#6e2c3a" />
+  <title>Control de Calidad de Maíz - Planta Chivacoa 0713</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icono.png" />
+  <link rel="apple-touch-icon" href="icono.png" />
+  <style>
+    :root {
+      --primary: #6e2c3a;
+      --primary-dark: #4f1d28;
+      --primary-soft: #f7eef0;
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #1f242b;
+      --muted: #5f6875;
+      --border: #dce0e6;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    header img { width: 42px; height: 42px; border-radius: 10px; background: #fff; object-fit: contain; padding: 3px; }
+    header .titles { flex: 1; }
+    header h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+    header p { margin: 2px 0 0; font-size: 11.5px; opacity: 0.9; }
+    .status-pill {
+      font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.18); white-space: nowrap;
+    }
+
+    .container { max-width: 760px; margin: 0 auto; padding: 12px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      font-size: 13.5px; font-weight: 700; color: var(--primary);
+      text-transform: uppercase; letter-spacing: 0.4px;
+      margin: 0 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--primary-soft);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 9px; font-size: 14px; background: #fff; color: var(--text);
+    }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .defect-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #fcfcfd;
+      transition: border-color 0.2s;
+    }
+    .defect-card.has-photo { border-color: var(--primary); background: #fff; }
+    .defect-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; gap: 8px;
+    }
+    .defect-header h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .badge-unit {
+      font-size: 11.5px; font-weight: 700; color: var(--primary);
+      background: var(--primary-soft); padding: 3px 8px; border-radius: 6px;
+    }
+
+    .photo-row {
+      display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap;
+    }
+    .btn-photo {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--primary-soft); color: var(--primary);
+      border: 1px dashed var(--primary); border-radius: 9px;
+      padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-remove-photo {
+      background: #fee2e2; color: #b91c1c; border: none; border-radius: 8px;
+      padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .thumb-preview {
+      width: 64px; height: 64px; border-radius: 8px; object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .checkbox-line {
+      display: flex; align-items: center; gap: 8px; font-size: 13px;
+      color: var(--text); margin-top: 8px; cursor: pointer;
+    }
+    .checkbox-line input { width: 17px; height: 17px; accent-color: var(--primary); }
+
+    .actions-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .actions-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    @media (max-width: 520px) { .actions-grid-3 { grid-template-columns: 1fr; } }
+
+    .btn {
+      border: none; border-radius: 10px; padding: 12px 14px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-whatsapp { background: #1ea952; color: #fff; font-size: 15px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+    .btn-secondary { background: #eef1f5; color: var(--text); }
+    .btn:active { transform: scale(0.99); }
+
+    .preview-box { text-align: center; margin-top: 14px; }
+    .preview-box img {
+      max-width: 100%; border-radius: 10px; border: 1px solid var(--border);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+    }
+
+    .wa-textarea {
+      width: 100%; min-height: 230px; font-family: monospace; font-size: 12.5px;
+      line-height: 1.4; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #f9fafb;
+    }
+
+    .sync-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #fff8e6; border: 1px solid #f5d487; color: #7a4f01;
+      padding: 10px 12px; border-radius: 10px; font-size: 12.5px; margin-bottom: 12px;
+    }
+
+    .db-badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700;
+    }
+    .db-ok { background: #dcfce7; color: #166534; }
+    .db-missing { background: #fee2e2; color: #991b1b; }
+
+    footer {
+      text-align: center; font-size: 11.5px; color: var(--muted);
+      padding: 16px 12px 8px; line-height: 1.45;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: fixed; left: 0; top: 0; width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center; background: #fff;
+      }
+      #printArea img { max-width: 98%; max-height: 98vh; object-fit: contain; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <img src="icono.png" alt="Logo" onerror="this.style.display='none'" />
+  <div class="titles">
+    <h1>Control de Calidad de Maíz</h1>
+    <p>Planta Chivacoa 0713 • Base de Datos y Trazabilidad</p>
+  </div>
+  <span id="netStatus" class="status-pill">En línea</span>
+</header>
+
+<div class="container">
+
+  <div id="pendingBanner" class="sync-banner" style="display:none;">
+    <span id="pendingText">0 registros pendientes por subir a Sheets</span>
+    <button class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="syncPending()">Sincronizar</button>
+  </div>
+
+  <!-- 1. DATOS DE CABECERA -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. Datos de Trazabilidad</span>
+      <button type="button" onclick="resetForm()" style="background:none;border:none;color:var(--primary);font-size:12px;font-weight:700;cursor:pointer;">Limpiar muestra</button>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div class="field">
+        <label>Punto / Área</label>
+        <input type="text" id="punto" list="puntosList" value="POOL #1 Limpieza" placeholder="Ej. POOL #1 Limpieza" />
+        <datalist id="puntosList">
+          <option value="POOL #1 Limpieza"></option>
+          <option value="POOL #2 Limpieza"></option>
+          <option value="Recepción de Maíz"></option>
+          <option value="Silos de Almacenamiento"></option>
+        </datalist>
+      </div>
+      <div class="field">
+        <label>Fecha</label>
+        <input type="text" id="fecha" placeholder="DD/MM/AA" />
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-bottom:10px;">
+      <div class="field">
+        <label>Turno</label>
+        <select id="turno">
+          <option value="6-18">6-18</option>
+          <option value="18-6">18-6</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Analista</label>
+        <input type="text" id="analista" placeholder="Ej. Evelia C." />
+      </div>
+      <div class="field">
+        <label>Malla</label>
+        <input type="text" id="malla" list="mallasList" value="+6,3 mm" />
+        <datalist id="mallasList">
+          <option value="+6,3 mm"></option>
+          <option value="+5,0 mm"></option>
+          <option value="Fondo"></option>
+        </datalist>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:10px;">
+      <div class="field">
+        <label>Origen</label>
+        <input type="text" id="origen" list="silosList" placeholder="Ej. E/4" />
+      </div>
+      <div class="field">
+        <label>Silo Destino</label>
+        <input type="text" id="destino" list="silosList" placeholder="Ej. E/6 o B/6" />
+        <datalist id="silosList">
+          <option value="E/4"></option>
+          <option value="E/6"></option>
+          <option value="B/6"></option>
+          <option value="RI"></option>
+        </datalist>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label>Recepción (Proveniente de)</label>
+        <input type="text" id="recepcion" value="RI" placeholder="Ej. RI" />
+      </div>
+      <div class="field">
+        <label>Peso Muestra (g)</label>
+        <input type="number" id="pesoMuestra" value="1050" min="1" step="1" oninput="recalcAllUnits()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. SEPARACIÓN VISUAL DE DEFECTOS -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. Separación Visual y Fotos</span>
+      <span style="font-size:11px;color:var(--muted);font-weight:500;">6 Recuadros</span>
+    </div>
+    <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);">
+      Ingresa los <strong>granos contados</strong> (calcula Unid/Kg según el peso de muestra) o edita <strong>Unid/Kg</strong> directo. Toma foto solo a los recuadros con hallazgos.
+    </p>
+
+    <div id="defectsContainer"></div>
+
+    <label class="checkbox-line">
+      <input type="checkbox" id="stampValuesOnSheet" onchange="markDirty(); renderSheet()" />
+      <span>Estampar el valor (Unid/Kg) en la esquina de cada recuadro de la lámina</span>
+    </label>
+  </div>
+
+  <!-- 3. BASE DE DATOS, LÁMINA Y WHATSAPP -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. Guardar en Base de Datos y Enviar</span>
+    </div>
+
+    <div class="actions-stack">
+      <button type="button" class="btn btn-whatsapp" onclick="saveAndShareWhatsApp()">
+        Guardar en Sheets + Enviar WhatsApp
+      </button>
+      <div class="actions-grid-3">
+        <button type="button" class="btn btn-primary" onclick="saveOnlyToSheets()">
+          Guardar en Sheets
+        </button>
+        <button type="button" class="btn btn-outline" onclick="downloadPNG()">
+          Descargar PNG
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="printPDF()">
+          Exportar PDF
+        </button>
+      </div>
+    </div>
+
+    <div class="preview-box">
+      <canvas id="sheetCanvas" width="1200" height="1560" style="display:none;"></canvas>
+      <img id="sheetPreviewImg" alt="Vista previa de lámina" />
+    </div>
+
+    <div style="margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong style="font-size:13px;color:var(--primary);">Mensaje formateado para WhatsApp:</strong>
+        <button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="copyWhatsAppText()">Copiar texto</button>
+      </div>
+      <textarea id="whatsappText" class="wa-textarea"></textarea>
+    </div>
+  </div>
+
+  <!-- 4. CONEXIÓN CON GOOGLE SHEETS -->
+  <div class="card">
+    <div class="card-title">
+      <span>4. Conexión Base de Datos (Google Sheets)</span>
+      <span id="dbBadge" class="db-badge db-missing">Sin configurar</span>
+    </div>
+    <div class="field">
+      <label>URL de Implementación Web App (Google Apps Script)</label>
+      <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveConfig()" />
+    </div>
+    <p style="margin:6px 0 0;font-size:11.5px;color:var(--muted);">
+      Pega aquí una sola vez el enlace de Apps Script. Cada muestra guardada creará una fila en Google Sheets y almacenará la lámina en Google Drive.
+    </p>
+  </div>
+
+</div>
+
+<div id="printArea" style="display:none;">
+  <img id="printImg" alt="Reporte PDF" />
+</div>
+
+<footer>
+  Planta Chivacoa 0713 • Control de Calidad de Maíz<br/>
+  <strong>Herramienta desarrollada por Rafael Torres y José Camacho Diciembre 2026</strong>
+</footer>
+
+<script>
+  const DEFAULT_SCRIPT_URL = "";
+
+  const DEFECTS = [
+    { id: "objetables", label: "SEMILLAS OBJETABLES (Unid/Kg)" },
+    { id: "nocivas", label: "SEMILLAS NOCIVAS (Unid/Kg)" },
+    { id: "trigo", label: "SEMILLAS CON TRIGO (Unid/Kg)" },
+    { id: "amarillo", label: "MAÍZ AMARILLO (Unid/Kg)" },
+    { id: "calor", label: "GRANOS DAÑADOS POR CALOR (Unid/Kg)" },
+    { id: "infectacion", label: "GRANOS DAÑADOS POR INFECTACIÓN (Unid/Kg)" }
+  ];
+
+  const photosState = {};
+  let currentSampleSaved = false;
+
+  function markDirty() {
+    currentSampleSaved = false;
+  }
+
+  function init() {
+    const now = new Date();
+    const dd = String(now.getDate()).padStart(2, "0");
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const yy = String(now.getFullYear()).slice(-2);
+    document.getElementById("fecha").value = `${dd}/${mm}/${yy}`;
+
+    const hour = now.getHours();
+    document.getElementById("turno").value = (hour >= 6 && hour < 18) ? "6-18" : "18-6";
+
+    const savedUrl = localStorage.getItem("maiz_script_url") || DEFAULT_SCRIPT_URL;
+    const savedAnalista = localStorage.getItem("maiz_analista") || "";
+    document.getElementById("scriptUrl").value = savedUrl;
+    if (savedAnalista) document.getElementById("analista").value = savedAnalista;
+    updateDbBadge();
+
+    buildDefectCards();
+    updateWhatsAppText();
+    renderSheet();
+    updateNetStatus();
+    updatePendingBanner();
+
+    window.addEventListener("online", () => { updateNetStatus(); syncPending(); });
+    window.addEventListener("offline", updateNetStatus);
+
+    ["punto", "fecha", "turno", "analista", "malla", "origen", "destino", "recepcion", "pesoMuestra"].forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        markDirty();
+        if (id === "analista") localStorage.setItem("maiz_analista", document.getElementById("analista").value);
+        updateWhatsAppText();
+        renderSheet();
+      });
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  }
+
+  function updateNetStatus() {
+    const el = document.getElementById("netStatus");
+    if (navigator.onLine) {
+      el.textContent = "En línea";
+      el.style.background = "rgba(30, 169, 82, 0.35)";
+    } else {
+      el.textContent = "Modo Offline";
+      el.style.background = "rgba(217, 119, 6, 0.45)";
+    }
+  }
+
+  function saveConfig() {
+    localStorage.setItem("maiz_script_url", document.getElementById("scriptUrl").value.trim());
+    updateDbBadge();
+  }
+
+  function updateDbBadge() {
+    const url = document.getElementById("scriptUrl").value.trim();
+    const badge = document.getElementById("dbBadge");
+    if (url.startsWith("https://script.google.com/")) {
+      badge.textContent = "Conectado";
+      badge.className = "db-badge db-ok";
+    } else {
+      badge.textContent = "Sin configurar";
+      badge.className = "db-badge db-missing";
+    }
+  }
+
+  function buildDefectCards() {
+    const container = document.getElementById("defectsContainer");
+    container.innerHTML = "";
+
+    DEFECTS.forEach(def => {
+      photosState[def.id] = null;
+      const div = document.createElement("div");
+      div.className = "defect-card";
+      div.id = `card_${def.id}`;
+      div.innerHTML = `
+        <div class="defect-header">
+          <h3>${def.label}</h3>
+          <span class="badge-unit" id="badge_${def.id}">0 unid/kg</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>N° Granos Contados (opc.)</label>
+            <input type="number" id="count_${def.id}" min="0" step="1" placeholder="Ej. 6" oninput="onGrainCountChange('${def.id}')" />
+          </div>
+          <div class="field">
+            <label>Resultado (Unid/Kg)</label>
+            <input type="number" id="unit_${def.id}" min="0" step="1" value="0" oninput="onUnitDirectChange('${def.id}')" />
+          </div>
+        </div>
+        <div class="photo-row">
+          <label class="btn-photo">
+            📷 Tomar / Subir Foto
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoUpload(event, '${def.id}')" />
+          </label>
+          <img id="thumb_${def.id}" class="thumb-preview" style="display:none;" alt="Miniatura" />
+          <button type="button" id="rm_${def.id}" class="btn-remove-photo" style="display:none;" onclick="removePhoto('${def.id}')">✕ Quitar</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function onGrainCountChange(id) {
+    markDirty();
+    const countVal = parseFloat(document.getElementById(`count_${id}`).value);
+    const peso = parseFloat(document.getElementById("pesoMuestra").value) || 1000;
+    if (!isNaN(countVal) && countVal >= 0) {
+      const unidKg = Math.round((countVal * 1000) / peso);
+      document.getElementById(`unit_${id}`).value = unidKg;
+    }
+    syncBadgeAndOutputs(id);
+  }
+
+  function recalcAllUnits() {
+    markDirty();
+    DEFECTS.forEach(def => {
+      const countEl = document.getElementById(`count_${def.id}`);
+      if (countEl.value !== "") {
+        onGrainCountChange(def.id);
+      }
+    });
+    renderSheet();
+  }
+
+  function onUnitDirectChange(id) {
+    markDirty();
+    syncBadgeAndOutputs(id);
+  }
+
+  function syncBadgeAndOutputs(id) {
+    const val = parseInt(document.getElementById(`unit_${id}`).value, 10) || 0;
+    document.getElementById(`badge_${id}`).textContent = `${val} unid/kg`;
+    updateWhatsAppText();
+    renderSheet();
+  }
+
+  function handlePhotoUpload(event, id) {
+    const file = event.target.files[0];
+    if (!file) return;
+    markDirty();
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        photosState[id] = img;
+        const thumb = document.getElementById(`thumb_${id}`);
+        thumb.src = e.target.result;
+        thumb.style.display = "inline-block";
+        document.getElementById(`rm_${id}`).style.display = "inline-block";
+        document.getElementById(`card_${id}`).classList.add("has-photo");
+        renderSheet();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removePhoto(id) {
+    markDirty();
+    photosState[id] = null;
+    document.getElementById(`thumb_${id}`).style.display = "none";
+    document.getElementById(`rm_${id}`).style.display = "none";
+    document.getElementById(`card_${id}`).classList.remove("has-photo");
+    renderSheet();
+  }
+
+  function getFormValues() {
+    const values = {
+      punto: document.getElementById("punto").value.trim() || "POOL #1 Limpieza",
+      fecha: document.getElementById("fecha").value.trim(),
+      turno: document.getElementById("turno").value,
+      analista: document.getElementById("analista").value.trim(),
+      malla: document.getElementById("malla").value.trim(),
+      origen: document.getElementById("origen").value.trim(),
+      destino: document.getElementById("destino").value.trim(),
+      recepcion: document.getElementById("recepcion").value.trim(),
+      pesoMuestra: document.getElementById("pesoMuestra").value.trim(),
+      units: {}
+    };
+    DEFECTS.forEach(d => {
+      values.units[d.id] = parseInt(document.getElementById(`unit_${d.id}`).value, 10) || 0;
+    });
+    return values;
+  }
+
+  function updateWhatsAppText() {
+    const v = getFormValues();
+    const text =
+`📍${v.punto}. Turno ${v.turno}
+
+- Muestra proveniente de: *${v.recepcion || "-"}*
+- Origen: *${v.origen || "-"}*
+- Silo destino: *${v.destino || "-"}*
+- Malla: *${v.malla || "-"}*
+
+ _Observación:_
+
+Se evidencian semillas:
+
+* *Objetables:* ${v.units.objetables} und/kg
+
+- *Nocivas:* ${v.units.nocivas} und/kg 
+___________________________________
+
+* *N° de granos que aportan glúten:* ${v.units.trigo} semillas de Trigo/kg
+
+* *Mezcla de color:* Presencia de maíz amarillo (${v.units.amarillo} und/Kg)
+
+* *Granos dañados por calor:* ${v.units.calor} und/Kg
+
+- *Granos dañados por infectación:* ${v.units.infectacion} unid/kg`;
+
+    document.getElementById("whatsappText").value = text;
+  }
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawCoverImage(ctx, img, x, y, w, h) {
+    const imgRatio = img.width / img.height;
+    const boxRatio = w / h;
+    let sx, sy, sw, sh;
+    if (imgRatio > boxRatio) {
+      sh = img.height;
+      sw = img.height * boxRatio;
+      sx = (img.width - sw) / 2;
+      sy = 0;
+    } else {
+      sw = img.width;
+      sh = img.width / boxRatio;
+      sx = 0;
+      sy = (img.height - sh) / 2;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  function renderSheet() {
+    const canvas = document.getElementById("sheetCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width;
+    const H = canvas.height;
+    const v = getFormValues();
+    const stampValues = document.getElementById("stampValuesOnSheet").checked;
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = 48;
+    const contentW = W - padX * 2;
+
+    ctx.fillStyle = "#bfbfbf";
+    ctx.fillRect(padX, 36, contentW, 56);
+    ctx.strokeStyle = "#888888";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(padX, 36, contentW, 56);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 26px Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("REGISTRO FOTOGRÁFICO Y CONTROL DE CALIDAD DE MAÍZ", W / 2, 64);
+
+    ctx.fillStyle = "#8c8c8c";
+    ctx.fillRect(padX, 92, contentW, 50);
+    ctx.strokeRect(padX, 92, contentW, 50);
+
+    ctx.fillStyle = "#1a1a1a";
+    ctx.font = "bold 21px Arial, sans-serif";
+    ctx.fillText("FORMATO DE TRAZABILIDAD Y SEPARACIÓN VISUAL DE DEFECTOS", W / 2, 117);
+
+    const tableY = 142;
+    const rowH = 82;
+    const colW = contentW / 4;
+
+    const cells = [
+      [
+        { label: "FECHA:", val: v.fecha, suffix: "" },
+        { label: "TURNO:", val: v.turno, suffix: "" },
+        { label: "ANALISTA:", val: v.analista, suffix: "" },
+        { label: "MALLA:", val: v.malla, suffix: "" }
+      ],
+      [
+        { label: "ORIGEN:", val: v.origen, suffix: "" },
+        { label: "DESTINO:", val: v.destino, suffix: "" },
+        { label: "RECEPCIÓN:", val: v.recepcion, suffix: "" },
+        { label: "PESO MUESTRA:", val: v.pesoMuestra, suffix: " g" }
+      ]
+    ];
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 4; c++) {
+        const cx = padX + c * colW;
+        const cy = tableY + r * rowH;
+
+        ctx.strokeStyle = "#bdbdbd";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(cx, cy, colW, rowH);
+
+        ctx.fillStyle = "#111111";
+        ctx.font = "bold 17px Arial, sans-serif";
+        ctx.fillText(cells[r][c].label, cx + 14, cy + 12);
+
+        const lineY = cy + 62;
+        ctx.strokeStyle = "#444444";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + 14, lineY);
+        ctx.lineTo(cx + colW - 28, lineY);
+        ctx.stroke();
+
+        ctx.fillStyle = "#000000";
+        ctx.font = "bold 21px Arial, sans-serif";
+        ctx.fillText(cells[r][c].val || "", cx + 18, lineY - 26);
+
+        if (cells[r][c].suffix) {
+          ctx.font = "bold 17px Arial, sans-serif";
+          ctx.fillText(cells[r][c].suffix, cx + colW - 24, lineY - 16);
+        }
+      }
+    }
+
+    const gridTop = tableY + rowH * 2 + 28;
+    const boxGapX = 44;
+    const boxGapY = 26;
+    const boxW = (contentW - boxGapX - 60) / 2;
+    const boxH = 382;
+    const startX = padX + 30;
+
+    DEFECTS.forEach((def, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const bx = startX + col * (boxW + boxGapX);
+      const by = gridTop + row * (boxH + boxGapY);
+
+      ctx.save();
+      drawRoundRect(ctx, bx, by, boxW, boxH, 28);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.clip();
+
+      const img = photosState[def.id];
+      if (img) {
+        const photoTop = by + 56;
+        const photoH = boxH - 64;
+        drawCoverImage(ctx, img, bx + 8, photoTop, boxW - 16, photoH);
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.fillRect(bx, by, boxW, 54);
+
+      ctx.fillStyle = "#111111";
+      ctx.font = "bold 18px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (def.id === "calor" || def.id === "infectacion") {
+        const parts = def.label.split(" (");
+        ctx.fillText(parts[0], bx + boxW / 2, by + 22);
+        ctx.fillText("(" + parts[1], bx + boxW / 2, by + 43);
+      } else {
+        ctx.fillText(def.label, bx + boxW / 2, by + 30);
+      }
+
+      if (stampValues) {
+        const uVal = v.units[def.id];
+        const badgeText = `${uVal} Unid/Kg`;
+        ctx.fillStyle = "rgba(110, 44, 58, 0.9)";
+        drawRoundRect(ctx, bx + boxW - 138, by + boxH - 42, 124, 30, 8);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 15px Arial, sans-serif";
+        ctx.fillText(badgeText, bx + boxW - 76, by + boxH - 27);
+      }
+
+      ctx.restore();
+
+      ctx.strokeStyle = "#111111";
+      ctx.lineWidth = 4;
+      drawRoundRect(ctx, bx, by, boxW, boxH, 28);
+      ctx.stroke();
+    });
+
+    ctx.fillStyle = "#777777";
+    ctx.font = "13px Arial, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`Planta Chivacoa 0713 • ${v.punto}`, W - padX, H - 16);
+
+    const dataUrl = canvas.toDataURL("image/png");
+    document.getElementById("sheetPreviewImg").src = dataUrl;
+    return dataUrl;
+  }
+
+  async function enqueueCurrentSample(showAlert) {
+    const dataUrl = renderSheet();
+    if (currentSampleSaved) return dataUrl;
+
+    const v = getFormValues();
+    const payload = {
+      timestamp: new Date().toISOString(),
+      ...v,
+      laminaBase64: dataUrl
+    };
+
+    const queue = JSON.parse(localStorage.getItem("maiz_pending_queue") || "[]");
+    queue.push(payload);
+    localStorage.setItem("maiz_pending_queue", JSON.stringify(queue));
+    currentSampleSaved = true;
+    updatePendingBanner();
+
+    const url = document.getElementById("scriptUrl").value.trim();
+    if (navigator.onLine && url) {
+      await syncPending(showAlert);
+    } else if (showAlert) {
+      alert(url
+        ? "Sin conexión: muestra guardada en cola local. Se subirá a Sheets al recuperar señal."
+        : "Muestra guardada localmente. Pega la URL de Google Apps Script en la sección 4 para enviarla a Sheets."
+      );
+    }
+    return dataUrl;
+  }
+
+  async function saveOnlyToSheets() {
+    await enqueueCurrentSample(true);
+  }
+
+  async function saveAndShareWhatsApp() {
+    const dataUrl = await enqueueCurrentSample(false);
+    const text = document.getElementById("whatsappText").value;
+    const v = getFormValues();
+    const cleanDate = (v.fecha || "reporte").replace(/\//g, "-");
+
+    try {
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const file = new File([blob], `Calidad_Maiz_${cleanDate}.png`, { type: "image/png" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          text: text
+        });
+        return;
+      }
+    } catch (err) {}
+
+    downloadPNG();
+    copyWhatsAppText();
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
+  }
+
+  function updatePendingBanner() {
+    const queue = JSON.parse(localStorage.getItem("maiz_pending_queue") || "[]");
+    const banner = document.getElementById("pendingBanner");
+    if (queue.length > 0) {
+      banner.style.display = "flex";
+      document.getElementById("pendingText").textContent = `${queue.length} registro(s) pendiente(s) por subir a Sheets`;
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  async function syncPending(showAlert = true) {
+    const url = document.getElementById("scriptUrl").value.trim();
+    if (!url) return;
+    let queue = JSON.parse(localStorage.getItem("maiz_pending_queue") || "[]");
+    if (queue.length === 0) return;
+
+    const remaining = [];
+    for (const item of queue) {
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(item)
+        });
+      } catch (e) {
+        remaining.push(item);
+      }
+    }
+
+    localStorage.setItem("maiz_pending_queue", JSON.stringify(remaining));
+    updatePendingBanner();
+    if (remaining.length === 0 && showAlert) {
+      alert("Registro guardado en la base de datos de Google Sheets y lámina subida a Google Drive.");
+    }
+  }
+
+  function downloadPNG() {
+    const dataUrl = renderSheet();
+    const v = getFormValues();
+    const link = document.createElement("a");
+    const cleanDate = (v.fecha || "fecha").replace(/\//g, "-");
+    link.download = `Calidad_Maiz_${cleanDate}_T${v.turno}.png`;
+    link.href = dataUrl;
+    link.click();
+  }
+
+  function copyWhatsAppText() {
+    const ta = document.getElementById("whatsappText");
+    ta.select();
+    navigator.clipboard.writeText(ta.value).then(() => {
+      alert("Texto copiado. Listo para pegar en WhatsApp.");
+    }).catch(() => {
+      document.execCommand("copy");
+      alert("Texto copiado.");
+    });
+  }
+
+  function printPDF() {
+    const dataUrl = renderSheet();
+    const printArea = document.getElementById("printArea");
+    const printImg = document.getElementById("printImg");
+    printImg.src = dataUrl;
+    printArea.style.display = "flex";
+    setTimeout(() => {
+      window.print();
+      printArea.style.display = "none";
+    }, 250);
+  }
+
+  function resetForm() {
+    if (!confirm("¿Limpiar los conteos y fotos para una nueva muestra?")) return;
+    DEFECTS.forEach(d => {
+      document.getElementById(`count_${d.id}`).value = "";
+      document.getElementById(`unit_${d.id}`).value = "0";
+      document.getElementById(`badge_${d.id}`).textContent = "0 unid/kg";
+      removePhoto(d.id);
+    });
+    markDirty();
+    updateWhatsAppText();
+    renderSheet();
+  }
+
+  window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
