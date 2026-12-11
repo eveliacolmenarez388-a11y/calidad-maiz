@@ -142,19 +142,20 @@
     }
     .checkbox-line input { width: 17px; height: 17px; accent-color: var(--primary); flex-shrink: 0; }
 
-    .actions-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-    .actions-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    @media (max-width: 520px) { .actions-grid-3 { grid-template-columns: 1fr; } }
-
     .btn {
-      border: none; border-radius: 10px; padding: 12px 14px;
-      font-size: 14px; font-weight: 700; cursor: pointer;
+      border: none; border-radius: 10px; padding: 14px 16px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%;
     }
-    .btn-whatsapp { background: #1ea952; color: #fff; font-size: 15px; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
-    .btn-secondary { background: #e8eef6; color: var(--text); }
+    .btn-whatsapp {
+      background: #1ea952; color: #fff;
+      box-shadow: 0 3px 10px rgba(30, 169, 82, 0.25);
+    }
+    .btn-secondary {
+      background: #e8eef6; color: var(--text);
+      width: auto; padding: 6px 10px; font-size: 12px;
+    }
     .btn:active { transform: scale(0.99); }
 
     .preview-box { text-align: center; margin-top: 14px; }
@@ -185,16 +186,6 @@
       text-align: center; font-size: 11.5px; color: var(--muted);
       padding: 16px 12px 8px; line-height: 1.45;
     }
-
-    @media print {
-      body * { visibility: hidden; }
-      #printArea, #printArea * { visibility: visible; }
-      #printArea {
-        position: fixed; left: 0; top: 0; width: 100%; height: 100%;
-        display: flex; align-items: center; justify-content: center; background: #fff;
-      }
-      #printArea img { max-width: 98%; max-height: 98vh; object-fit: contain; }
-    }
   </style>
 </head>
 <body>
@@ -212,7 +203,7 @@
 
   <div id="pendingBanner" class="sync-banner" style="display:none;">
     <span id="pendingText">0 registros pendientes por subir a Sheets</span>
-    <button class="btn btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="syncPending()">Sincronizar</button>
+    <button type="button" class="btn btn-secondary" onclick="syncPending()">Sincronizar</button>
   </div>
 
   <!-- 1. DATOS DE CABECERA -->
@@ -314,28 +305,15 @@
     </label>
   </div>
 
-  <!-- 3. BASE DE DATOS, LÁMINA Y WHATSAPP -->
+  <!-- 3. CIERRE DE TURNO: GUARDAR Y ENVIAR -->
   <div class="card">
     <div class="card-title">
-      <span>3. Guardar en Base de Datos y Enviar</span>
+      <span>3. Cierre de Turno y Envío</span>
     </div>
 
-    <div class="actions-stack">
-      <button type="button" class="btn btn-whatsapp" onclick="saveAndShareWhatsApp()">
-        Guardar en Sheets + Enviar WhatsApp
-      </button>
-      <div class="actions-grid-3">
-        <button type="button" class="btn btn-primary" onclick="saveOnlyToSheets()">
-          Guardar en Sheets
-        </button>
-        <button type="button" class="btn btn-outline" onclick="downloadPNG()">
-          Descargar PNG
-        </button>
-        <button type="button" class="btn btn-secondary" onclick="printPDF()">
-          Exportar PDF
-        </button>
-      </div>
-    </div>
+    <button type="button" class="btn btn-whatsapp" onclick="saveAndShareWhatsApp()">
+      Guardar en Sheets + Enviar WhatsApp
+    </button>
 
     <div class="preview-box">
       <canvas id="sheetCanvas" width="1200" height="1560" style="display:none;"></canvas>
@@ -345,7 +323,7 @@
     <div style="margin-top:14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
         <strong style="font-size:13px;color:var(--primary);">Mensaje formateado para WhatsApp:</strong>
-        <button type="button" class="btn btn-secondary" style="padding:6px 10px;font-size:12px;" onclick="copyWhatsAppText()">Copiar texto</button>
+        <button type="button" class="btn btn-secondary" onclick="copyWhatsAppText()">Copiar texto</button>
       </div>
       <textarea id="whatsappText" class="wa-textarea"></textarea>
     </div>
@@ -362,14 +340,10 @@
       <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveConfig()" />
     </div>
     <p style="margin:6px 0 0;font-size:11.5px;color:var(--muted);">
-      Enlace precargado. Cada muestra guardada creará una fila en Google Sheets y almacenará la lámina en Google Drive.
+      Enlace precargado. Al finalizar el turno, el reporte se registra automáticamente en Google Sheets y la lámina se guarda en Google Drive.
     </p>
   </div>
 
-</div>
-
-<div id="printArea" style="display:none;">
-  <img id="printImg" alt="Reporte PDF" />
 </div>
 
 <footer>
@@ -1042,10 +1016,6 @@ ___________________________________
     return dataUrl;
   }
 
-  async function saveOnlyToSheets() {
-    await enqueueCurrentSample(true);
-  }
-
   async function saveAndShareWhatsApp() {
     const dataUrl = await enqueueCurrentSample(false);
     const text = document.getElementById("whatsappText").value;
@@ -1055,7 +1025,7 @@ ___________________________________
     try {
       const res = await fetch(dataUrl);
       const blob = await res.blob();
-      const file = new File([blob], `Calidad_Maiz_${cleanDate}.png`, { type: "image/png" });
+      const file = new File([blob], `Calidad_Maiz_${cleanDate}_T${v.turno}.png`, { type: "image/png" });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
@@ -1066,7 +1036,7 @@ ___________________________________
       }
     } catch (err) {}
 
-    downloadPNG();
+    downloadFallbackPNG(dataUrl, cleanDate, v.turno);
     copyWhatsAppText();
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   }
@@ -1082,7 +1052,7 @@ ___________________________________
     }
   }
 
-  async function syncPending(showAlert = true) {
+  async function syncPending(showAlert = false) {
     const url = document.getElementById("scriptUrl").value.trim();
     if (!url) return;
     let queue = JSON.parse(localStorage.getItem("maiz_pending_queue") || "[]");
@@ -1105,16 +1075,13 @@ ___________________________________
     localStorage.setItem("maiz_pending_queue", JSON.stringify(remaining));
     updatePendingBanner();
     if (remaining.length === 0 && showAlert) {
-      alert("Registro guardado en la base de datos de Google Sheets y lámina subida a Google Drive.");
+      alert("Registro guardado en Google Sheets y lámina subida a Google Drive.");
     }
   }
 
-  function downloadPNG() {
-    const dataUrl = renderSheet();
-    const v = getFormValues();
+  function downloadFallbackPNG(dataUrl, cleanDate, turno) {
     const link = document.createElement("a");
-    const cleanDate = (v.fecha || "fecha").replace(/\//g, "-");
-    link.download = `Calidad_Maiz_${cleanDate}_T${v.turno}.png`;
+    link.download = `Calidad_Maiz_${cleanDate}_T${turno}.png`;
     link.href = dataUrl;
     link.click();
   }
@@ -1128,18 +1095,6 @@ ___________________________________
       document.execCommand("copy");
       alert("Texto copiado.");
     });
-  }
-
-  function printPDF() {
-    const dataUrl = renderSheet();
-    const printArea = document.getElementById("printArea");
-    const printImg = document.getElementById("printImg");
-    printImg.src = dataUrl;
-    printArea.style.display = "flex";
-    setTimeout(() => {
-      window.print();
-      printArea.style.display = "none";
-    }, 250);
   }
 
   function resetForm() {
