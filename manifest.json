@@ -1,15 +1,26 @@
 {
-  "name": "Control de Calidad de Maíz - Planta Chivacoa 0713",
+  "id": "/calidad-maiz/",
+  "name": "Control de Calidad de Maíz",
   "short_name": "Calidad Maíz",
-  "start_url": "./index.html",
+  "description": "Trazabilidad y separación visual de defectos - Planta Chivacoa 0713",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f5f7",
-  "theme_color": "#6e2c3a",
+  "orientation": "portrait",
+  "background_color": "#004B93",
+  "theme_color": "#004B93",
   "icons": [
     {
       "src": "icono.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icono.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
