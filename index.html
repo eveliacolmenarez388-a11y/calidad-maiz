@@ -326,14 +326,14 @@
   <div class="card">
     <div class="card-title">
       <span>4. Conexión Base de Datos (Google Sheets)</span>
-      <span id="dbBadge" class="db-badge db-missing">Sin configurar</span>
+      <span id="dbBadge" class="db-badge db-ok">Conectado</span>
     </div>
     <div class="field">
       <label>URL de Implementación Web App (Google Apps Script)</label>
       <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveConfig()" />
     </div>
     <p style="margin:6px 0 0;font-size:11.5px;color:var(--muted);">
-      Pega aquí una sola vez el enlace de Apps Script. Cada muestra guardada creará una fila en Google Sheets y almacenará la lámina en Google Drive.
+      Enlace precargado. Cada muestra guardada creará una fila en Google Sheets y almacenará la lámina en Google Drive.
     </p>
   </div>
 
@@ -349,7 +349,8 @@
 </footer>
 
 <script>
-  const DEFAULT_SCRIPT_URL = "";
+  const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDPNefXdfrTrXd979mavggjEm51ZXfkjDHRe3JKB1PEYcjiaxzdxSZWgexDDhPPZMLEA/exec";
+  const LEGACY_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz0suKldCW2RMwDMhVEh1bS6hq1dDXrXHA8hL0daffp-_-9PA8CSHaM-JCHuz_ybXxE/exec";
 
   const DEFECTS = [
     { id: "objetables", label: "SEMILLAS OBJETABLES (Unid/Kg)" },
@@ -377,7 +378,15 @@
     const hour = now.getHours();
     document.getElementById("turno").value = (hour >= 6 && hour < 18) ? "6-18" : "18-6";
 
-    const savedUrl = localStorage.getItem("maiz_script_url") || DEFAULT_SCRIPT_URL;
+    let savedUrl = (localStorage.getItem("maiz_script_url") || "").trim();
+    if (!savedUrl || savedUrl === LEGACY_SCRIPT_URL) {
+      savedUrl = DEFAULT_SCRIPT_URL;
+      localStorage.setItem("maiz_script_url", savedUrl);
+    } else if (savedUrl.startsWith("Https://")) {
+      savedUrl = "https://" + savedUrl.slice(8);
+      localStorage.setItem("maiz_script_url", savedUrl);
+    }
+
     const savedAnalista = localStorage.getItem("maiz_analista") || "";
     document.getElementById("scriptUrl").value = savedUrl;
     if (savedAnalista) document.getElementById("analista").value = savedAnalista;
@@ -418,12 +427,17 @@
   }
 
   function saveConfig() {
-    localStorage.setItem("maiz_script_url", document.getElementById("scriptUrl").value.trim());
+    let val = document.getElementById("scriptUrl").value.trim();
+    if (val.startsWith("Https://")) {
+      val = "https://" + val.slice(8);
+      document.getElementById("scriptUrl").value = val;
+    }
+    localStorage.setItem("maiz_script_url", val);
     updateDbBadge();
   }
 
   function updateDbBadge() {
-    const url = document.getElementById("scriptUrl").value.trim();
+    const url = document.getElementById("scriptUrl").value.trim().toLowerCase();
     const badge = document.getElementById("dbBadge");
     if (url.startsWith("https://script.google.com/")) {
       badge.textContent = "Conectado";
@@ -796,10 +810,7 @@ ___________________________________
     if (navigator.onLine && url) {
       await syncPending(showAlert);
     } else if (showAlert) {
-      alert(url
-        ? "Sin conexión: muestra guardada en cola local. Se subirá a Sheets al recuperar señal."
-        : "Muestra guardada localmente. Pega la URL de Google Apps Script en la sección 4 para enviarla a Sheets."
-      );
+      alert("Sin conexión: muestra guardada en cola local. Se subirá a Sheets al recuperar señal.");
     }
     return dataUrl;
   }
