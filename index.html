@@ -3,21 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#6e2c3a" />
+  <meta name="theme-color" content="#004B93" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Calidad Maíz" />
   <title>Control de Calidad de Maíz - Planta Chivacoa 0713</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icono.png" />
   <link rel="apple-touch-icon" href="icono.png" />
   <style>
     :root {
-      --primary: #6e2c3a;
-      --primary-dark: #4f1d28;
-      --primary-soft: #f7eef0;
-      --bg: #f4f5f7;
+      --primary: #004B93;
+      --primary-dark: #002D5A;
+      --primary-soft: #eaf2fa;
+      --bg: #f3f6fa;
       --card: #ffffff;
-      --text: #1f242b;
-      --muted: #5f6875;
-      --border: #dce0e6;
+      --text: #1b2430;
+      --muted: #5a6778;
+      --border: #d6e0ec;
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
@@ -33,7 +37,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+      box-shadow: 0 2px 8px rgba(0, 45, 90, 0.22);
     }
     header img { width: 42px; height: 42px; border-radius: 10px; background: #fff; object-fit: contain; padding: 3px; }
     header .titles { flex: 1; }
@@ -52,7 +56,7 @@
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      box-shadow: 0 1px 3px rgba(0, 45, 90, 0.05);
     }
     .card-title {
       font-size: 13.5px; font-weight: 700; color: var(--primary);
@@ -94,7 +98,7 @@
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 12px;
-      background: #fcfcfd;
+      background: #fafcff;
       transition: border-color 0.2s;
     }
     .defect-card.has-photo { border-color: var(--primary); background: #fff; }
@@ -150,19 +154,19 @@
     .btn-whatsapp { background: #1ea952; color: #fff; font-size: 15px; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
-    .btn-secondary { background: #eef1f5; color: var(--text); }
+    .btn-secondary { background: #e8eef6; color: var(--text); }
     .btn:active { transform: scale(0.99); }
 
     .preview-box { text-align: center; margin-top: 14px; }
     .preview-box img {
       max-width: 100%; border-radius: 10px; border: 1px solid var(--border);
-      box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+      box-shadow: 0 4px 14px rgba(0, 45, 90, 0.1);
     }
 
     .wa-textarea {
       width: 100%; min-height: 230px; font-family: monospace; font-size: 12.5px;
       line-height: 1.4; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
-      background: #f9fafb;
+      background: #f8fafd;
     }
 
     .sync-banner {
@@ -245,7 +249,7 @@
       </div>
       <div class="field">
         <label>Analista</label>
-        <input type="text" id="analista" placeholder="Ej. Evelia C." />
+        <input type="text" id="analista" placeholder="Ej. Evelia Colmenarez" />
       </div>
       <div class="field">
         <label>Malla</label>
@@ -370,7 +374,7 @@
 
 <footer>
   Planta Chivacoa 0713 • Control de Calidad de Maíz<br/>
-  <strong>Herramienta desarrollada por Rafael Torres y José Camacho Diciembre 2026</strong>
+  <strong>Herramienta desarrollada por Evelia Colmenarez • Diciembre 2026</strong>
 </footer>
 
 <script>
@@ -578,7 +582,6 @@
     const imgData = ctx.getImageData(marginX, marginY, roiW, roiH).data;
     const totalPixels = roiW * roiH;
 
-    // 1. Estimar el tono blanco de referencia del fondo
     const histR = new Int32Array(256);
     const histG = new Int32Array(256);
     const histB = new Int32Array(256);
@@ -612,7 +615,6 @@
     const bgG = medianFromHist(histG, brightCount, 235);
     const bgB = medianFromHist(histB, brightCount, 235);
 
-    // 2. Calcular contraste de color y luminosidad frente al fondo blanco
     const diffMap = new Uint8Array(totalPixels);
     const diffHist = new Int32Array(256);
 
@@ -625,7 +627,6 @@
       diffHist[dist]++;
     }
 
-    // 3. Umbral automático de Otsu con piso mínimo para evitar ruido en hojas vacías
     let sumAll = 0;
     for (let t = 0; t < 256; t++) sumAll += t * diffHist[t];
 
@@ -652,7 +653,6 @@
 
     const threshold = Math.max(56, Math.min(155, otsuThresh));
 
-    // 4. Detección de semillas conectadas (4-conectividad)
     const visited = new Uint8Array(totalPixels);
     const queue = new Int32Array(totalPixels);
     const minArea = Math.max(12, Math.round(totalPixels * 0.00035));
@@ -990,7 +990,7 @@ ___________________________________
       if (stampValues) {
         const uVal = v.units[def.id];
         const badgeText = `${uVal} Unid/Kg`;
-        ctx.fillStyle = "rgba(110, 44, 58, 0.9)";
+        ctx.fillStyle = "rgba(0, 75, 147, 0.92)";
         drawRoundRect(ctx, bx + boxW - 138, by + boxH - 42, 124, 30, 8);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
