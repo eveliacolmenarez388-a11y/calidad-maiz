@@ -22,10 +22,12 @@
       --text: #1b2430;
       --muted: #5a6778;
       --border: #d6e0ec;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 36px; }
 
     header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
@@ -99,9 +101,13 @@
       padding: 12px;
       margin-bottom: 12px;
       background: #fafcff;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, background 0.2s;
     }
     .defect-card.has-photo { border-color: var(--primary); background: #fff; }
+    .defect-card.alert-critical {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
     .defect-header {
       display: flex; justify-content: space-between; align-items: center;
       margin-bottom: 8px; gap: 8px;
@@ -112,6 +118,14 @@
       background: var(--primary-soft); padding: 3px 8px; border-radius: 6px;
       white-space: nowrap;
     }
+    .defect-card.alert-critical .badge-unit {
+      background: #fee2e2; color: var(--danger);
+    }
+    .critical-tag {
+      display: none; font-size: 11.5px; font-weight: 700; color: var(--danger);
+      margin-top: 6px;
+    }
+    .defect-card.alert-critical .critical-tag { display: block; }
 
     .photo-row {
       display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap;
@@ -123,7 +137,7 @@
       padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
     .btn-remove-photo {
-      background: #fee2e2; color: #b91c1c; border: none; border-radius: 8px;
+      background: #fee2e2; color: var(--danger); border: none; border-radius: 8px;
       padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .thumb-preview {
@@ -152,6 +166,10 @@
       background: #1ea952; color: #fff;
       box-shadow: 0 3px 10px rgba(30, 169, 82, 0.25);
     }
+    .btn-primary {
+      background: var(--primary); color: #fff;
+      padding: 11px 14px; font-size: 14px;
+    }
     .btn-secondary {
       background: #e8eef6; color: var(--text);
       width: auto; padding: 6px 10px; font-size: 12px;
@@ -176,16 +194,41 @@
       padding: 10px 12px; border-radius: 10px; font-size: 12.5px; margin-bottom: 12px;
     }
 
-    .db-badge {
-      font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700;
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #1b2430; color: #fff; padding: 10px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 60;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25); opacity: 0; pointer-events: none;
+      transition: opacity 0.25s; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
     }
-    .db-ok { background: #dcfce7; color: #166534; }
-    .db-missing { background: #fee2e2; color: #991b1b; }
+    .toast.show { opacity: 1; }
 
     footer {
       text-align: center; font-size: 11.5px; color: var(--muted);
-      padding: 16px 12px 8px; line-height: 1.45;
+      padding: 12px 12px 6px; line-height: 1.5;
     }
+    .settings-trigger {
+      background: none; border: none; color: #94a3b8;
+      font-size: 11px; margin-top: 6px; cursor: pointer; padding: 4px 8px;
+    }
+
+    /* Modal discreto de configuración técnica */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      z-index: 50; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 14px; padding: 16px; width: 100%; max-width: 440px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+    .modal-header h4 { margin: 0; font-size: 14px; color: var(--primary); }
+    .db-badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700; }
+    .db-ok { background: #dcfce7; color: #166534; }
+    .db-missing { background: #fee2e2; color: #991b1b; }
   </style>
 </head>
 <body>
@@ -203,7 +246,7 @@
 
   <div id="pendingBanner" class="sync-banner" style="display:none;">
     <span id="pendingText">0 registros pendientes por subir a Sheets</span>
-    <button type="button" class="btn btn-secondary" onclick="syncPending()">Sincronizar</button>
+    <button type="button" class="btn btn-secondary" onclick="syncPending(true)">Sincronizar</button>
   </div>
 
   <!-- 1. DATOS DE CABECERA -->
@@ -300,7 +343,7 @@
     </label>
 
     <label class="checkbox-line">
-      <input type="checkbox" id="stampValuesOnSheet" onchange="markDirty(); renderSheet()" />
+      <input type="checkbox" id="stampValuesOnSheet" checked onchange="markDirty(); saveDraft(); renderSheet()" />
       <span>Estampar el valor (Unid/Kg) en la esquina de cada recuadro de la lámina</span>
     </label>
   </div>
@@ -316,7 +359,7 @@
     </button>
 
     <div class="preview-box">
-      <canvas id="sheetCanvas" width="1200" height="1560" style="display:none;"></canvas>
+      <canvas id="sheetCanvas" width="1000" height="1300" style="display:none;"></canvas>
       <img id="sheetPreviewImg" alt="Vista previa de lámina" />
     </div>
 
@@ -329,46 +372,67 @@
     </div>
   </div>
 
-  <!-- 4. CONEXIÓN CON GOOGLE SHEETS -->
-  <div class="card">
-    <div class="card-title">
-      <span>4. Conexión Base de Datos (Google Sheets)</span>
-      <span id="dbBadge" class="db-badge db-ok">Conectado</span>
-    </div>
-    <div class="field">
-      <label>URL de Implementación Web App (Google Apps Script)</label>
-      <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveConfig()" />
-    </div>
-    <p style="margin:6px 0 0;font-size:11.5px;color:var(--muted);">
-      Enlace precargado. Al finalizar el turno, el reporte se registra automáticamente en Google Sheets y la lámina se guarda en Google Drive.
-    </p>
-  </div>
-
 </div>
 
 <footer>
   Planta Chivacoa 0713 • Control de Calidad de Maíz<br/>
-  <strong>Herramienta desarrollada por Evelia Colmenarez • Diciembre 2026</strong>
+  <strong>Herramienta desarrollada por Evelia Colmenarez • Diciembre 2026</strong><br/>
+  <button type="button" class="settings-trigger" onclick="openSettingsModal()">⚙️ Conexión</button>
 </footer>
+
+<div id="toast" class="toast"></div>
+
+<!-- Modal discreto solo para soporte técnico -->
+<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h4>Conexión Base de Datos</h4>
+      <span id="dbBadge" class="db-badge db-ok">Conectado</span>
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>URL Web App (Google Apps Script)</label>
+      <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveConfig()" />
+    </div>
+    <button type="button" class="btn btn-primary" onclick="closeSettingsModal()">Listo</button>
+  </div>
+</div>
 
 <script>
   const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDPNefXdfrTrXd979mavggjEm51ZXfkjDHRe3JKB1PEYcjiaxzdxSZWgexDDhPPZMLEA/exec";
   const LEGACY_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz0suKldCW2RMwDMhVEh1bS6hq1dDXrXHA8hL0daffp-_-9PA8CSHaM-JCHuz_ybXxE/exec";
 
   const DEFECTS = [
-    { id: "objetables", label: "SEMILLAS OBJETABLES (Unid/Kg)" },
-    { id: "nocivas", label: "SEMILLAS NOCIVAS (Unid/Kg)" },
-    { id: "trigo", label: "SEMILLAS CON TRIGO (Unid/Kg)" },
-    { id: "amarillo", label: "MAÍZ AMARILLO (Unid/Kg)" },
-    { id: "calor", label: "GRANOS DAÑADOS POR CALOR (Unid/Kg)" },
-    { id: "infectacion", label: "GRANOS DAÑADOS POR INFECTACIÓN (Unid/Kg)" }
+    { id: "objetables", label: "SEMILLAS OBJETABLES (Unid/Kg)", criticalMsg: "" },
+    { id: "nocivas", label: "SEMILLAS NOCIVAS (Unid/Kg)", criticalMsg: "⚠️ Alerta: Presencia de semillas nocivas" },
+    { id: "trigo", label: "SEMILLAS CON TRIGO (Unid/Kg)", criticalMsg: "⚠️ Alerta Gluten: Presencia de trigo detectada" },
+    { id: "amarillo", label: "MAÍZ AMARILLO (Unid/Kg)", criticalMsg: "" },
+    { id: "calor", label: "GRANOS DAÑADOS POR CALOR (Unid/Kg)", criticalMsg: "" },
+    { id: "infectacion", label: "GRANOS DAÑADOS POR INFECTACIÓN (Unid/Kg)", criticalMsg: "" }
   ];
 
   const photosState = {};
+  const photoDataUrls = {};
   let currentSampleSaved = false;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  }
 
   function markDirty() {
     currentSampleSaved = false;
+  }
+
+  function openSettingsModal() {
+    document.getElementById("settingsModal").classList.add("open");
+  }
+
+  function closeSettingsModal() {
+    document.getElementById("settingsModal").classList.remove("open");
   }
 
   function init() {
@@ -396,18 +460,20 @@
     updateDbBadge();
 
     buildDefectCards();
+    restoreDraft();
     updateWhatsAppText();
     renderSheet();
     updateNetStatus();
     updatePendingBanner();
 
-    window.addEventListener("online", () => { updateNetStatus(); syncPending(); });
+    window.addEventListener("online", () => { updateNetStatus(); syncPending(true); });
     window.addEventListener("offline", updateNetStatus);
 
     ["punto", "fecha", "turno", "analista", "malla", "origen", "destino", "recepcion", "pesoMuestra"].forEach(id => {
       document.getElementById(id).addEventListener("input", () => {
         markDirty();
         if (id === "analista") localStorage.setItem("maiz_analista", document.getElementById("analista").value);
+        saveDraft();
         updateWhatsAppText();
         renderSheet();
       });
@@ -457,6 +523,7 @@
 
     DEFECTS.forEach(def => {
       photosState[def.id] = null;
+      photoDataUrls[def.id] = null;
       const div = document.createElement("div");
       div.className = "defect-card";
       div.id = `card_${def.id}`;
@@ -479,6 +546,7 @@
             <input type="number" id="unit_${def.id}" min="0" step="1" value="0" oninput="onUnitDirectChange('${def.id}')" />
           </div>
         </div>
+        ${def.criticalMsg ? `<div class="critical-tag">${def.criticalMsg}</div>` : ""}
         <div class="photo-row">
           <label class="btn-photo">
             📷 Tomar / Subir Foto
@@ -522,6 +590,7 @@
         onGrainCountChange(def.id);
       }
     });
+    saveDraft();
     renderSheet();
   }
 
@@ -533,8 +602,94 @@
   function syncBadgeAndOutputs(id) {
     const val = parseInt(document.getElementById(`unit_${id}`).value, 10) || 0;
     document.getElementById(`badge_${id}`).textContent = `${val} unid/kg`;
+
+    const card = document.getElementById(`card_${id}`);
+    if ((id === "trigo" || id === "nocivas") && val > 0) {
+      card.classList.add("alert-critical");
+    } else {
+      card.classList.remove("alert-critical");
+    }
+
+    saveDraft();
     updateWhatsAppText();
     renderSheet();
+  }
+
+  function compressImageForStorage(img, maxSide = 640) {
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.78);
+  }
+
+  function saveDraft() {
+    try {
+      const draft = {
+        punto: document.getElementById("punto").value,
+        malla: document.getElementById("malla").value,
+        origen: document.getElementById("origen").value,
+        destino: document.getElementById("destino").value,
+        recepcion: document.getElementById("recepcion").value,
+        pesoMuestra: document.getElementById("pesoMuestra").value,
+        stamp: document.getElementById("stampValuesOnSheet").checked,
+        counts: {},
+        units: {},
+        photos: photoDataUrls
+      };
+      DEFECTS.forEach(d => {
+        draft.counts[d.id] = document.getElementById(`count_${d.id}`).value;
+        draft.units[d.id] = document.getElementById(`unit_${d.id}`).value;
+      });
+      localStorage.setItem("maiz_current_draft", JSON.stringify(draft));
+    } catch (e) {}
+  }
+
+  function restoreDraft() {
+    try {
+      const raw = localStorage.getItem("maiz_current_draft");
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft.punto) document.getElementById("punto").value = draft.punto;
+      if (draft.malla) document.getElementById("malla").value = draft.malla;
+      if (draft.origen !== undefined) document.getElementById("origen").value = draft.origen;
+      if (draft.destino !== undefined) document.getElementById("destino").value = draft.destino;
+      if (draft.recepcion) document.getElementById("recepcion").value = draft.recepcion;
+      if (draft.pesoMuestra) document.getElementById("pesoMuestra").value = draft.pesoMuestra;
+      if (typeof draft.stamp === "boolean") {
+        document.getElementById("stampValuesOnSheet").checked = draft.stamp;
+      }
+
+      DEFECTS.forEach(d => {
+        if (draft.counts && draft.counts[d.id] !== undefined) {
+          document.getElementById(`count_${d.id}`).value = draft.counts[d.id];
+        }
+        if (draft.units && draft.units[d.id] !== undefined) {
+          document.getElementById(`unit_${d.id}`).value = draft.units[d.id];
+          const val = parseInt(draft.units[d.id], 10) || 0;
+          document.getElementById(`badge_${d.id}`).textContent = `${val} unid/kg`;
+          if ((d.id === "trigo" || d.id === "nocivas") && val > 0) {
+            document.getElementById(`card_${d.id}`).classList.add("alert-critical");
+          }
+        }
+        if (draft.photos && draft.photos[d.id]) {
+          const dataUrl = draft.photos[d.id];
+          const img = new Image();
+          img.onload = function() {
+            photosState[d.id] = img;
+            photoDataUrls[d.id] = dataUrl;
+            const thumb = document.getElementById(`thumb_${d.id}`);
+            thumb.src = dataUrl;
+            thumb.style.display = "inline-block";
+            document.getElementById(`rm_${d.id}`).style.display = "inline-block";
+            document.getElementById(`card_${d.id}`).classList.add("has-photo");
+            renderSheet();
+          };
+          img.src = dataUrl;
+        }
+      });
+    } catch (e) {}
   }
 
   function autoCountSeeds(img) {
@@ -727,12 +882,14 @@
       const img = new Image();
       img.onload = function() {
         photosState[id] = img;
+        photoDataUrls[id] = compressImageForStorage(img);
         const thumb = document.getElementById(`thumb_${id}`);
-        thumb.src = e.target.result;
+        thumb.src = photoDataUrls[id];
         thumb.style.display = "inline-block";
         document.getElementById(`rm_${id}`).style.display = "inline-block";
         document.getElementById(`card_${id}`).classList.add("has-photo");
         applyAutoCountToCard(id, img);
+        saveDraft();
         renderSheet();
       };
       img.src = e.target.result;
@@ -743,10 +900,12 @@
   function removePhoto(id) {
     markDirty();
     photosState[id] = null;
+    photoDataUrls[id] = null;
     document.getElementById(`thumb_${id}`).style.display = "none";
     document.getElementById(`auto_${id}`).style.display = "none";
     document.getElementById(`rm_${id}`).style.display = "none";
     document.getElementById(`card_${id}`).classList.remove("has-photo");
+    saveDraft();
     renderSheet();
   }
 
@@ -842,31 +1001,31 @@ ___________________________________
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, W, H);
 
-    const padX = 48;
+    const padX = 40;
     const contentW = W - padX * 2;
 
     ctx.fillStyle = "#bfbfbf";
-    ctx.fillRect(padX, 36, contentW, 56);
+    ctx.fillRect(padX, 30, contentW, 48);
     ctx.strokeStyle = "#888888";
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(padX, 36, contentW, 56);
+    ctx.strokeRect(padX, 30, contentW, 48);
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 26px Arial, sans-serif";
+    ctx.font = "bold 22px Arial, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("REGISTRO FOTOGRÁFICO Y CONTROL DE CALIDAD DE MAÍZ", W / 2, 64);
+    ctx.fillText("REGISTRO FOTOGRÁFICO Y CONTROL DE CALIDAD DE MAÍZ", W / 2, 54);
 
     ctx.fillStyle = "#8c8c8c";
-    ctx.fillRect(padX, 92, contentW, 50);
-    ctx.strokeRect(padX, 92, contentW, 50);
+    ctx.fillRect(padX, 78, contentW, 42);
+    ctx.strokeRect(padX, 78, contentW, 42);
 
     ctx.fillStyle = "#1a1a1a";
-    ctx.font = "bold 21px Arial, sans-serif";
-    ctx.fillText("FORMATO DE TRAZABILIDAD Y SEPARACIÓN VISUAL DE DEFECTOS", W / 2, 117);
+    ctx.font = "bold 18px Arial, sans-serif";
+    ctx.fillText("FORMATO DE TRAZABILIDAD Y SEPARACIÓN VISUAL DE DEFECTOS", W / 2, 99);
 
-    const tableY = 142;
-    const rowH = 82;
+    const tableY = 120;
+    const rowH = 68;
     const colW = contentW / 4;
 
     const cells = [
@@ -897,34 +1056,34 @@ ___________________________________
         ctx.strokeRect(cx, cy, colW, rowH);
 
         ctx.fillStyle = "#111111";
-        ctx.font = "bold 17px Arial, sans-serif";
-        ctx.fillText(cells[r][c].label, cx + 14, cy + 12);
+        ctx.font = "bold 14px Arial, sans-serif";
+        ctx.fillText(cells[r][c].label, cx + 12, cy + 10);
 
-        const lineY = cy + 62;
+        const lineY = cy + 52;
         ctx.strokeStyle = "#444444";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(cx + 14, lineY);
-        ctx.lineTo(cx + colW - 28, lineY);
+        ctx.moveTo(cx + 12, lineY);
+        ctx.lineTo(cx + colW - 24, lineY);
         ctx.stroke();
 
         ctx.fillStyle = "#000000";
-        ctx.font = "bold 21px Arial, sans-serif";
-        ctx.fillText(cells[r][c].val || "", cx + 18, lineY - 26);
+        ctx.font = "bold 18px Arial, sans-serif";
+        ctx.fillText(cells[r][c].val || "", cx + 15, lineY - 22);
 
         if (cells[r][c].suffix) {
-          ctx.font = "bold 17px Arial, sans-serif";
-          ctx.fillText(cells[r][c].suffix, cx + colW - 24, lineY - 16);
+          ctx.font = "bold 14px Arial, sans-serif";
+          ctx.fillText(cells[r][c].suffix, cx + colW - 20, lineY - 14);
         }
       }
     }
 
-    const gridTop = tableY + rowH * 2 + 28;
-    const boxGapX = 44;
-    const boxGapY = 26;
-    const boxW = (contentW - boxGapX - 60) / 2;
-    const boxH = 382;
-    const startX = padX + 30;
+    const gridTop = tableY + rowH * 2 + 24;
+    const boxGapX = 36;
+    const boxGapY = 22;
+    const boxW = (contentW - boxGapX - 48) / 2;
+    const boxH = 318;
+    const startX = padX + 24;
 
     DEFECTS.forEach((def, idx) => {
       const col = idx % 2;
@@ -933,64 +1092,64 @@ ___________________________________
       const by = gridTop + row * (boxH + boxGapY);
 
       ctx.save();
-      drawRoundRect(ctx, bx, by, boxW, boxH, 28);
+      drawRoundRect(ctx, bx, by, boxW, boxH, 24);
       ctx.fillStyle = "#ffffff";
       ctx.fill();
       ctx.clip();
 
       const img = photosState[def.id];
       if (img) {
-        const photoTop = by + 56;
-        const photoH = boxH - 64;
-        drawCoverImage(ctx, img, bx + 8, photoTop, boxW - 16, photoH);
+        const photoTop = by + 46;
+        const photoH = boxH - 54;
+        drawCoverImage(ctx, img, bx + 6, photoTop, boxW - 12, photoH);
       }
 
       ctx.fillStyle = "rgba(255,255,255,0.92)";
-      ctx.fillRect(bx, by, boxW, 54);
+      ctx.fillRect(bx, by, boxW, 45);
 
       ctx.fillStyle = "#111111";
-      ctx.font = "bold 18px Arial, sans-serif";
+      ctx.font = "bold 15px Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
       if (def.id === "calor" || def.id === "infectacion") {
         const parts = def.label.split(" (");
-        ctx.fillText(parts[0], bx + boxW / 2, by + 22);
-        ctx.fillText("(" + parts[1], bx + boxW / 2, by + 43);
+        ctx.fillText(parts[0], bx + boxW / 2, by + 18);
+        ctx.fillText("(" + parts[1], bx + boxW / 2, by + 36);
       } else {
-        ctx.fillText(def.label, bx + boxW / 2, by + 30);
+        ctx.fillText(def.label, bx + boxW / 2, by + 24);
       }
 
       if (stampValues) {
         const uVal = v.units[def.id];
         const badgeText = `${uVal} Unid/Kg`;
         ctx.fillStyle = "rgba(0, 75, 147, 0.92)";
-        drawRoundRect(ctx, bx + boxW - 138, by + boxH - 42, 124, 30, 8);
+        drawRoundRect(ctx, bx + boxW - 118, by + boxH - 36, 106, 26, 7);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 15px Arial, sans-serif";
-        ctx.fillText(badgeText, bx + boxW - 76, by + boxH - 27);
+        ctx.font = "bold 13px Arial, sans-serif";
+        ctx.fillText(badgeText, bx + boxW - 65, by + boxH - 23);
       }
 
       ctx.restore();
 
       ctx.strokeStyle = "#111111";
-      ctx.lineWidth = 4;
-      drawRoundRect(ctx, bx, by, boxW, boxH, 28);
+      ctx.lineWidth = 3.5;
+      drawRoundRect(ctx, bx, by, boxW, boxH, 24);
       ctx.stroke();
     });
 
     ctx.fillStyle = "#777777";
-    ctx.font = "13px Arial, sans-serif";
+    ctx.font = "12px Arial, sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText(`Planta Chivacoa 0713 • ${v.punto}`, W - padX, H - 16);
+    ctx.fillText(`Planta Chivacoa 0713 • ${v.punto}`, W - padX, H - 14);
 
     const dataUrl = canvas.toDataURL("image/png");
     document.getElementById("sheetPreviewImg").src = dataUrl;
     return dataUrl;
   }
 
-  async function enqueueCurrentSample(showAlert) {
+  async function enqueueCurrentSample(showToastFeedback) {
     const dataUrl = renderSheet();
     if (currentSampleSaved) return dataUrl;
 
@@ -1009,15 +1168,15 @@ ___________________________________
 
     const url = document.getElementById("scriptUrl").value.trim();
     if (navigator.onLine && url) {
-      await syncPending(showAlert);
-    } else if (showAlert) {
-      alert("Sin conexión: muestra guardada en cola local. Se subirá a Sheets al recuperar señal.");
+      await syncPending(showToastFeedback);
+    } else if (showToastFeedback) {
+      showToast("Sin señal: guardado en cola local para subir luego");
     }
     return dataUrl;
   }
 
   async function saveAndShareWhatsApp() {
-    const dataUrl = await enqueueCurrentSample(false);
+    const dataUrl = await enqueueCurrentSample(true);
     const text = document.getElementById("whatsappText").value;
     const v = getFormValues();
     const cleanDate = (v.fecha || "reporte").replace(/\//g, "-");
@@ -1052,7 +1211,7 @@ ___________________________________
     }
   }
 
-  async function syncPending(showAlert = false) {
+  async function syncPending(showToastFeedback = false) {
     const url = document.getElementById("scriptUrl").value.trim();
     if (!url) return;
     let queue = JSON.parse(localStorage.getItem("maiz_pending_queue") || "[]");
@@ -1074,8 +1233,8 @@ ___________________________________
 
     localStorage.setItem("maiz_pending_queue", JSON.stringify(remaining));
     updatePendingBanner();
-    if (remaining.length === 0 && showAlert) {
-      alert("Registro guardado en Google Sheets y lámina subida a Google Drive.");
+    if (remaining.length === 0 && showToastFeedback) {
+      showToast("✅ Guardado en Google Sheets y Drive");
     }
   }
 
@@ -1090,24 +1249,27 @@ ___________________________________
     const ta = document.getElementById("whatsappText");
     ta.select();
     navigator.clipboard.writeText(ta.value).then(() => {
-      alert("Texto copiado. Listo para pegar en WhatsApp.");
+      showToast("📋 Texto copiado para WhatsApp");
     }).catch(() => {
       document.execCommand("copy");
-      alert("Texto copiado.");
+      showToast("📋 Texto copiado");
     });
   }
 
   function resetForm() {
-    if (!confirm("¿Limpiar los conteos y fotos para una nueva muestra?")) return;
+    if (!confirm("¿Limpiar los conteos y fotos para iniciar un nuevo turno?")) return;
     DEFECTS.forEach(d => {
       document.getElementById(`count_${d.id}`).value = "";
       document.getElementById(`unit_${d.id}`).value = "0";
       document.getElementById(`badge_${d.id}`).textContent = "0 unid/kg";
+      document.getElementById(`card_${d.id}`).classList.remove("alert-critical");
       removePhoto(d.id);
     });
+    localStorage.removeItem("maiz_current_draft");
     markDirty();
     updateWhatsAppText();
     renderSheet();
+    showToast("Formulario listo para nuevo turno");
   }
 
   window.addEventListener("DOMContentLoaded", init);
