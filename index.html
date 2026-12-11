@@ -75,6 +75,20 @@
       outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft);
     }
 
+    .stepper-row {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .stepper-row input {
+      text-align: center; font-weight: 700; padding: 9px 6px;
+    }
+    .btn-step {
+      width: 36px; height: 38px; border: 1px solid var(--border);
+      background: var(--primary-soft); color: var(--primary);
+      border-radius: 9px; font-size: 18px; font-weight: 700;
+      cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .btn-step:active { background: var(--primary); color: #fff; }
+
     .defect-card {
       border: 1.5px solid var(--border);
       border-radius: 12px;
@@ -92,10 +106,11 @@
     .badge-unit {
       font-size: 11.5px; font-weight: 700; color: var(--primary);
       background: var(--primary-soft); padding: 3px 8px; border-radius: 6px;
+      white-space: nowrap;
     }
 
     .photo-row {
-      display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap;
     }
     .btn-photo {
       display: inline-flex; align-items: center; gap: 6px;
@@ -108,15 +123,20 @@
       padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
     .thumb-preview {
-      width: 64px; height: 64px; border-radius: 8px; object-fit: cover;
+      width: 58px; height: 58px; border-radius: 8px; object-fit: cover;
       border: 1px solid var(--border);
+    }
+    .auto-badge {
+      font-size: 11.5px; font-weight: 700; color: #166534;
+      background: #dcfce7; border: 1px solid #bbf7d0;
+      padding: 5px 9px; border-radius: 8px; cursor: pointer;
     }
 
     .checkbox-line {
       display: flex; align-items: center; gap: 8px; font-size: 13px;
       color: var(--text); margin-top: 8px; cursor: pointer;
     }
-    .checkbox-line input { width: 17px; height: 17px; accent-color: var(--primary); }
+    .checkbox-line input { width: 17px; height: 17px; accent-color: var(--primary); flex-shrink: 0; }
 
     .actions-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
     .actions-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
@@ -271,13 +291,18 @@
   <div class="card">
     <div class="card-title">
       <span>2. Separación Visual y Fotos</span>
-      <span style="font-size:11px;color:var(--muted);font-weight:500;">6 Recuadros</span>
+      <span style="font-size:11px;color:var(--muted);font-weight:500;">Auto-conteo Offline</span>
     </div>
     <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);">
-      Ingresa los <strong>granos contados</strong> (calcula Unid/Kg según el peso de muestra) o edita <strong>Unid/Kg</strong> directo. Toma foto solo a los recuadros con hallazgos.
+      Toma la foto con los granos separados sobre <strong>fondo blanco</strong>: el sistema cuenta las semillas automáticamente y calcula <strong>Unid/Kg</strong>. Usa <strong>- / +</strong> si deseas ajustar manualmente.
     </p>
 
     <div id="defectsContainer"></div>
+
+    <label class="checkbox-line">
+      <input type="checkbox" id="autoCountEnabled" checked />
+      <span>Contar semillas automáticamente al tomar/subir foto (fondo blanco)</span>
+    </label>
 
     <label class="checkbox-line">
       <input type="checkbox" id="stampValuesOnSheet" onchange="markDirty(); renderSheet()" />
@@ -464,8 +489,12 @@
         </div>
         <div class="grid-2">
           <div class="field">
-            <label>N° Granos Contados (opc.)</label>
-            <input type="number" id="count_${def.id}" min="0" step="1" placeholder="Ej. 6" oninput="onGrainCountChange('${def.id}')" />
+            <label>N° Granos Contados</label>
+            <div class="stepper-row">
+              <button type="button" class="btn-step" onclick="adjustGrainCount('${def.id}', -1)">−</button>
+              <input type="number" id="count_${def.id}" min="0" step="1" placeholder="0" oninput="onGrainCountChange('${def.id}')" />
+              <button type="button" class="btn-step" onclick="adjustGrainCount('${def.id}', 1)">+</button>
+            </div>
           </div>
           <div class="field">
             <label>Resultado (Unid/Kg)</label>
@@ -478,11 +507,20 @@
             <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoUpload(event, '${def.id}')" />
           </label>
           <img id="thumb_${def.id}" class="thumb-preview" style="display:none;" alt="Miniatura" />
+          <span id="auto_${def.id}" class="auto-badge" style="display:none;" title="Toca para volver a contar" onclick="recountDefectPhoto('${def.id}')"></span>
           <button type="button" id="rm_${def.id}" class="btn-remove-photo" style="display:none;" onclick="removePhoto('${def.id}')">✕ Quitar</button>
         </div>
       `;
       container.appendChild(div);
     });
+  }
+
+  function adjustGrainCount(id, delta) {
+    const el = document.getElementById(`count_${id}`);
+    const current = parseInt(el.value, 10) || 0;
+    const next = Math.max(0, current + delta);
+    el.value = next;
+    onGrainCountChange(id);
   }
 
   function onGrainCountChange(id) {
@@ -492,6 +530,8 @@
     if (!isNaN(countVal) && countVal >= 0) {
       const unidKg = Math.round((countVal * 1000) / peso);
       document.getElementById(`unit_${id}`).value = unidKg;
+    } else if (document.getElementById(`count_${id}`).value === "") {
+      document.getElementById(`unit_${id}`).value = 0;
     }
     syncBadgeAndOutputs(id);
   }
@@ -519,6 +559,191 @@
     renderSheet();
   }
 
+  function autoCountSeeds(img) {
+    const maxDim = 480;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.max(40, Math.round(img.width * scale));
+    const h = Math.max(40, Math.round(img.height * scale));
+
+    const offCanvas = document.createElement("canvas");
+    offCanvas.width = w;
+    offCanvas.height = h;
+    const ctx = offCanvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const marginX = Math.floor(w * 0.03);
+    const marginY = Math.floor(h * 0.03);
+    const roiW = w - marginX * 2;
+    const roiH = h - marginY * 2;
+    const imgData = ctx.getImageData(marginX, marginY, roiW, roiH).data;
+    const totalPixels = roiW * roiH;
+
+    // 1. Estimar el tono blanco de referencia del fondo
+    const histR = new Int32Array(256);
+    const histG = new Int32Array(256);
+    const histB = new Int32Array(256);
+    let brightCount = 0;
+
+    for (let i = 0; i < imgData.length; i += 4) {
+      const r = imgData[i];
+      const g = imgData[i + 1];
+      const b = imgData[i + 2];
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (lum > 130) {
+        histR[r]++;
+        histG[g]++;
+        histB[b]++;
+        brightCount++;
+      }
+    }
+
+    function medianFromHist(hist, count, fallback) {
+      if (count < totalPixels * 0.15) return fallback;
+      const half = count >> 1;
+      let acc = 0;
+      for (let v = 0; v < 256; v++) {
+        acc += hist[v];
+        if (acc >= half) return v;
+      }
+      return fallback;
+    }
+
+    const bgR = medianFromHist(histR, brightCount, 235);
+    const bgG = medianFromHist(histG, brightCount, 235);
+    const bgB = medianFromHist(histB, brightCount, 235);
+
+    // 2. Calcular contraste de color y luminosidad frente al fondo blanco
+    const diffMap = new Uint8Array(totalPixels);
+    const diffHist = new Int32Array(256);
+
+    for (let p = 0, i = 0; p < totalPixels; p++, i += 4) {
+      const dr = imgData[i] - bgR;
+      const dg = imgData[i + 1] - bgG;
+      const db = imgData[i + 2] - bgB;
+      const dist = Math.min(255, Math.round(Math.sqrt(dr * dr + dg * dg + db * db)));
+      diffMap[p] = dist;
+      diffHist[dist]++;
+    }
+
+    // 3. Umbral automático de Otsu con piso mínimo para evitar ruido en hojas vacías
+    let sumAll = 0;
+    for (let t = 0; t < 256; t++) sumAll += t * diffHist[t];
+
+    let sumB = 0;
+    let wB = 0;
+    let maxVar = 0;
+    let otsuThresh = 65;
+
+    for (let t = 0; t < 256; t++) {
+      wB += diffHist[t];
+      if (wB === 0) continue;
+      const wF = totalPixels - wB;
+      if (wF === 0) break;
+
+      sumB += t * diffHist[t];
+      const mB = sumB / wB;
+      const mF = (sumAll - sumB) / wF;
+      const betweenVar = wB * wF * (mB - mF) * (mB - mF);
+      if (betweenVar > maxVar) {
+        maxVar = betweenVar;
+        otsuThresh = t;
+      }
+    }
+
+    const threshold = Math.max(56, Math.min(155, otsuThresh));
+
+    // 4. Detección de semillas conectadas (4-conectividad)
+    const visited = new Uint8Array(totalPixels);
+    const queue = new Int32Array(totalPixels);
+    const minArea = Math.max(12, Math.round(totalPixels * 0.00035));
+    const maxArea = Math.round(totalPixels * 0.25);
+    const borderArtifactArea = Math.round(totalPixels * 0.025);
+    let seedCount = 0;
+
+    for (let p = 0; p < totalPixels; p++) {
+      if (visited[p] || diffMap[p] < threshold) continue;
+
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = p;
+      visited[p] = 1;
+      let area = 0;
+      let touchesBorder = false;
+
+      while (head < tail) {
+        const curr = queue[head++];
+        area++;
+        const x = curr % roiW;
+        const y = (curr / roiW) | 0;
+
+        if (x === 0 || x === roiW - 1 || y === 0 || y === roiH - 1) {
+          touchesBorder = true;
+        }
+
+        if (x > 0) {
+          const left = curr - 1;
+          if (!visited[left] && diffMap[left] >= threshold) {
+            visited[left] = 1;
+            queue[tail++] = left;
+          }
+        }
+        if (x < roiW - 1) {
+          const right = curr + 1;
+          if (!visited[right] && diffMap[right] >= threshold) {
+            visited[right] = 1;
+            queue[tail++] = right;
+          }
+        }
+        if (y > 0) {
+          const up = curr - roiW;
+          if (!visited[up] && diffMap[up] >= threshold) {
+            visited[up] = 1;
+            queue[tail++] = up;
+          }
+        }
+        if (y < roiH - 1) {
+          const down = curr + roiW;
+          if (!visited[down] && diffMap[down] >= threshold) {
+            visited[down] = 1;
+            queue[tail++] = down;
+          }
+        }
+      }
+
+      if (area >= minArea && area <= maxArea) {
+        if (!(touchesBorder && area > borderArtifactArea)) {
+          seedCount++;
+        }
+      }
+    }
+
+    return seedCount;
+  }
+
+  function applyAutoCountToCard(id, img) {
+    const autoBadge = document.getElementById(`auto_${id}`);
+    if (!document.getElementById("autoCountEnabled").checked) {
+      autoBadge.style.display = "none";
+      return;
+    }
+    const detected = autoCountSeeds(img);
+    document.getElementById(`count_${id}`).value = detected;
+    autoBadge.textContent = `✨ Detectados: ${detected} granos`;
+    autoBadge.style.display = "inline-block";
+    onGrainCountChange(id);
+  }
+
+  function recountDefectPhoto(id) {
+    const img = photosState[id];
+    if (!img) return;
+    const detected = autoCountSeeds(img);
+    document.getElementById(`count_${id}`).value = detected;
+    const autoBadge = document.getElementById(`auto_${id}`);
+    autoBadge.textContent = `✨ Detectados: ${detected} granos`;
+    autoBadge.style.display = "inline-block";
+    onGrainCountChange(id);
+  }
+
   function handlePhotoUpload(event, id) {
     const file = event.target.files[0];
     if (!file) return;
@@ -533,6 +758,7 @@
         thumb.style.display = "inline-block";
         document.getElementById(`rm_${id}`).style.display = "inline-block";
         document.getElementById(`card_${id}`).classList.add("has-photo");
+        applyAutoCountToCard(id, img);
         renderSheet();
       };
       img.src = e.target.result;
@@ -544,6 +770,7 @@
     markDirty();
     photosState[id] = null;
     document.getElementById(`thumb_${id}`).style.display = "none";
+    document.getElementById(`auto_${id}`).style.display = "none";
     document.getElementById(`rm_${id}`).style.display = "none";
     document.getElementById(`card_${id}`).classList.remove("has-photo");
     renderSheet();
