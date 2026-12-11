@@ -1,0 +1,15 @@
+{
+  "name": "Control de Calidad de Maíz - Planta Chivacoa 0713",
+  "short_name": "Calidad Maíz",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f5f7",
+  "theme_color": "#6e2c3a",
+  "icons": [
+    {
+      "src": "icono.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
