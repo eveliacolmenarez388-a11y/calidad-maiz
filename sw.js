@@ -1,4 +1,4 @@
-const APP_VERSION = 'v3.2';
+const APP_VERSION = 'v3.3';
 const CACHE_NAME = 'calidad-maiz-' + APP_VERSION;
 const ASSETS = ['./', './index.html', './manifest.json', './icono.png'];
 
