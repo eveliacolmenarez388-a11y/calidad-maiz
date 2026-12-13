@@ -262,7 +262,7 @@
   </div>
   <div class="header-badges">
     <span id="netStatus" class="status-pill">En línea</span>
-    <button type="button" id="versionPill" class="ver-pill" onclick="forceCheckUpdate()" title="Toca para comprobar actualizaciones">v3.2 ↻</button>
+    <button type="button" id="versionPill" class="ver-pill" onclick="forceCheckUpdate()" title="Toca para comprobar actualizaciones">v3.3 ↻</button>
   </div>
 </header>
 
@@ -323,17 +323,11 @@
     <div class="grid-2" style="margin-bottom:10px;">
       <div class="field">
         <label>Origen</label>
-        <input type="text" id="origen" list="silosList" placeholder="Ej. E/4" />
+        <input type="text" id="origen" placeholder="Escribe el origen" />
       </div>
       <div class="field">
         <label>Silo Destino</label>
-        <input type="text" id="destino" list="silosList" placeholder="Ej. E/6 o B/6" />
-        <datalist id="silosList">
-          <option value="E/4"></option>
-          <option value="E/6"></option>
-          <option value="B/6"></option>
-          <option value="RI"></option>
-        </datalist>
+        <input type="text" id="destino" placeholder="Escribe el silo destino" />
       </div>
     </div>
 
@@ -402,7 +396,7 @@
   Planta Chivacoa 0713 • Control de Calidad de Maíz<br/>
   <strong>Realizado por Evelia Colmenarez y Rafael Torres • Diciembre 2026</strong><br/>
   <div class="footer-meta">
-    <span>Versión <strong>v3.2</strong> • Actualización automática</span>
+    <span>Versión <strong>v3.3</strong> • Actualización automática</span>
     <button type="button" class="settings-trigger" onclick="openSettingsModal()">⚙️ Conexión</button>
   </div>
 </footer>
@@ -440,7 +434,7 @@
 </div>
 
 <script>
-  const APP_VERSION = "v3.2";
+  const APP_VERSION = "v3.3";
   const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDPNefXdfrTrXd979mavggjEm51ZXfkjDHRe3JKB1PEYcjiaxzdxSZWgexDDhPPZMLEA/exec";
   const LEGACY_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz0suKldCW2RMwDMhVEh1bS6hq1dDXrXHA8hL0daffp-_-9PA8CSHaM-JCHuz_ybXxE/exec";
 
@@ -849,7 +843,6 @@
     } catch (e) {}
   }
 
-  // Apertura morfológica (erosión + dilatación) para eliminar líneas de pliegue y sombras de papel
   function morphOpen(mask, w, h) {
     const eroded = new Uint8Array(w * h);
     for (let y = 1; y < h - 1; y++) {
@@ -1086,7 +1079,6 @@
       }
     }
 
-    // Descartar motas muy pequeñas comparadas con el tamaño principal de los granos
     let filtered = candidates;
     if (candidates.length > 1) {
       const areas = candidates.map((c) => c.area).sort((a, b) => b - a);
